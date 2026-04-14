@@ -1,6 +1,6 @@
 let points = [];
 
-function divideLine(p1, p2, depth) {
+function divideLine(p1, p2, depth, angleSign) {
     if (depth === 0) {
         points.push(p1[0], p1[1]);
         points.push(p2[0], p2[1]);
@@ -10,7 +10,7 @@ function divideLine(p1, p2, depth) {
     let dy = p2[1] - p1[1];
     let pA = [p1[0] + dx / 3, p1[1] + dy / 3];
     let pC = [p1[0] + dx * 2 / 3, p1[1] + dy * 2 / 3];
-    let angle = Math.PI / 3;
+    let angle = angleSign * (Math.PI / 3);
     let cos60 = Math.cos(angle);
     let sin60 = Math.sin(angle);
     let vx = pC[0] - pA[0];
@@ -19,10 +19,10 @@ function divideLine(p1, p2, depth) {
         pA[0] + vx * cos60 - vy * sin60,
         pA[1] + vx * sin60 + vy * cos60
     ];
-    divideLine(p1, pA, depth - 1);
-    divideLine(pA, pB, depth - 1);
-    divideLine(pB, pC, depth - 1);
-    divideLine(pC, p2, depth - 1);
+    divideLine(p1, pA, depth - 1, angleSign);
+    divideLine(pA, pB, depth - 1, angleSign);
+    divideLine(pB, pC, depth - 1, angleSign);
+    divideLine(pC, p2, depth - 1, angleSign);
 }
 
 function drawKoch() {
@@ -31,12 +31,25 @@ function drawKoch() {
     if (depth > 7) depth = 7;
     points = [];
 
+    let angleSign = (type === "type3") ? -1 : 1;
+
     if (type === "type1") {
-        divideLine([-0.8, 0.0], [0.8, 0.0], depth);
+        // Đường cong Koch
+        divideLine([-0.8, 0.0], [0.8, 0.0], depth, angleSign);
     } else {
-        divideLine([-0.6, -0.4], [0.0, 0.6], depth);
-        divideLine([0.0, 0.6], [0.6, -0.4], depth);
-        divideLine([0.6, -0.4], [-0.6, -0.4], depth);
+        // Khởi tạo Tam giác đều hoàn hảo với bán kính R = 0.6
+        // cos(30) = sqrt(3)/2 ~ 0.866025, sin(30) = 0.5
+        let r = 0.6;
+        let w = r * 0.866025; 
+        let h = r * 0.5;      
+
+        let top = [0.0, r];
+        let bottomLeft = [-w, -h];
+        let bottomRight = [w, -h];
+
+        divideLine(bottomLeft, top, depth, angleSign);
+        divideLine(top, bottomRight, depth, angleSign);
+        divideLine(bottomRight, bottomLeft, depth, angleSign);
     }
 
     gl.clearColor(1.0, 1.0, 1.0, 1.0);
@@ -59,11 +72,11 @@ function drawKoch() {
     gl.uniform1f(aspectLoc, gl.canvas.width / gl.canvas.height);
 
     const colorHex = document.getElementById("colorPicker").value;
-    const r = parseInt(colorHex.slice(1, 3), 16) / 255;
-    const g = parseInt(colorHex.slice(3, 5), 16) / 255;
-    const b = parseInt(colorHex.slice(5, 7), 16) / 255;
+    const r_color = parseInt(colorHex.slice(1, 3), 16) / 255;
+    const g_color = parseInt(colorHex.slice(3, 5), 16) / 255;
+    const b_color = parseInt(colorHex.slice(5, 7), 16) / 255;
     const colorLoc = gl.getUniformLocation(shaderProgram, "u_color");
-    gl.uniform4f(colorLoc, r, g, b, 1.0);
+    gl.uniform4f(colorLoc, r_color, g_color, b_color, 1.0);
 
     gl.drawArrays(gl.LINES, 0, points.length / 2);
 }

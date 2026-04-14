@@ -42,7 +42,10 @@ function drawSierpinski() {
 
     if (type === "type1") {
         if (depth > 8) depth = 8;
-        divideTriangle([0.0, 0.8], [-0.8, -0.6], [0.8, -0.6], depth);
+        let r = 0.8; 
+        let w = r * Math.cos(Math.PI / 6);
+        let h = r * Math.sin(Math.PI / 6);
+        divideTriangle([0.0, r], [-w, -h], [w, -h], depth);
     } else {
         if (depth > 6) depth = 6;
         divideCarpet(0, 0, 1.2, depth);
@@ -58,21 +61,15 @@ function drawSierpinski() {
     gl.enableVertexAttribArray(posLoc);
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-    const offLoc = gl.getUniformLocation(shaderProgram, "u_offset");
-    gl.uniform2f(offLoc, parseFloat(document.getElementById("offsetX").value), parseFloat(document.getElementById("offsetY").value));
-    
-    const zoomLoc = gl.getUniformLocation(shaderProgram, "u_zoom");
-    gl.uniform1f(zoomLoc, parseFloat(document.getElementById("zoomInput").value));
-
-    const aspectLoc = gl.getUniformLocation(shaderProgram, "u_aspect");
-    gl.uniform1f(aspectLoc, gl.canvas.width / gl.canvas.height);
+    gl.uniform2f(gl.getUniformLocation(shaderProgram, "u_offset"), parseFloat(document.getElementById("offsetX").value), parseFloat(document.getElementById("offsetY").value));
+    gl.uniform1f(gl.getUniformLocation(shaderProgram, "u_zoom"), parseFloat(document.getElementById("zoomInput").value));
+    gl.uniform1f(gl.getUniformLocation(shaderProgram, "u_aspect"), gl.canvas.width / gl.canvas.height);
 
     const colorHex = document.getElementById("colorPicker").value;
-    const r = parseInt(colorHex.slice(1, 3), 16) / 255;
-    const g = parseInt(colorHex.slice(3, 5), 16) / 255;
-    const b = parseInt(colorHex.slice(5, 7), 16) / 255;
-    const colorLoc = gl.getUniformLocation(shaderProgram, "u_color");
-    gl.uniform4f(colorLoc, r, g, b, 1.0);
+    const r_col = parseInt(colorHex.slice(1, 3), 16) / 255;
+    const g_col = parseInt(colorHex.slice(3, 5), 16) / 255;
+    const b_col = parseInt(colorHex.slice(5, 7), 16) / 255;
+    gl.uniform4f(gl.getUniformLocation(shaderProgram, "u_color"), r_col, g_col, b_col, 1.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, sierpinskiPoints.length / 2);
 }

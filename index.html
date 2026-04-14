@@ -13,8 +13,6 @@
         <div class="control-group" id="variantGroup">
             <label>Biến thể: </label>
             <select id="variantSelect" onchange="autoUpdate()">
-                <option value="type1">Đường cong (Curve)</option>
-                <option value="type2">Bông tuyết (Snowflake)</option>
             </select>
         </div>
 
@@ -110,24 +108,27 @@
             iterRow.style.display = isComplex ? "flex" : "none";
             jParams.style.display = (type === 'julia') ? "flex" : "none";
             
+            variant.innerHTML = "";
+
             if (type === 'koch') {
                 title.innerText = "Bông tuyết Koch";
-                variant.options[0].text = "Đường cong (Curve)";
-                variant.options[1].text = "Bông tuyết (Snowflake)";
+                variant.add(new Option("Đường cong (Curve)", "type1"));
+                variant.add(new Option("Bông tuyết (Snowflake)", "type2"));
+                variant.add(new Option("Bông tuyết ngược (Anti-Snowflake)", "type3"));
                 document.getElementById("zoomInput").value = 1.0;
                 document.getElementById("offsetX").value = 0;
                 document.getElementById("offsetY").value = 0;
             } else if (type === 'minkowski') {
                 title.innerText = "Đảo Minkowski";
-                variant.options[0].text = "Xúc xích (Sausage)";
-                variant.options[1].text = "Đảo (Island)";
+                variant.add(new Option("Xúc xích (Sausage)", "type1"));
+                variant.add(new Option("Đảo (Island)", "type2"));
                 document.getElementById("zoomInput").value = 1.0;
                 document.getElementById("offsetX").value = 0;
                 document.getElementById("offsetY").value = 0;
             } else if (type === 'sierpinski') {
                 title.innerText = "Sierpinski";
-                variant.options[0].text = "Tam giác (Triangle)";
-                variant.options[1].text = "Thảm (Carpet)";
+                variant.add(new Option("Tam giác (Triangle)", "type1"));
+                variant.add(new Option("Thảm (Carpet)", "type2"));
                 document.getElementById("zoomInput").value = 1.0;
                 document.getElementById("offsetX").value = 0;
                 document.getElementById("offsetY").value = 0;
