@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đồ họa Fractal - WebGL</title>
+    <link rel="stylesheet" href="SOURCE/style.css">
+</head>
+<body>
+    <h2 id="mainTitle">Bông tuyết Koch</h2>
+    <canvas id="fractalCanvas" width="1200" height="600"></canvas>
+    
+    <div class="controls">
+        <div class="control-group" id="variantGroup">
+            <label>Biến thể: </label>
+            <select id="variantSelect" onchange="autoUpdate()">
+                <option value="type1">Đường cong (Curve)</option>
+                <option value="type2">Bông tuyết (Snowflake)</option>
+            </select>
+        </div>
+
+        <div class="control-group" id="depthGroup">
+            <label>Mức độ đệ quy: </label>
+            <input type="number" id="depthInput" value="4" min="0" max="8" oninput="autoUpdate()">
+        </div>
+
+        <div class="control-group">
+            <div class="slider-row">
+                <label>Zoom: </label>
+                <input type="range" id="zoomSlider" min="0.01" max="10" step="0.01" value="1.0" oninput="sync('zoomSlider', 'zoomInput')">
+                <input type="number" id="zoomInput" value="1.0" step="0.01" oninput="sync('zoomInput', 'zoomSlider')">
+            </div>
+            <div class="slider-row">
+                <label>X: </label>
+                <input type="range" id="xSlider" min="-3" max="3" step="0.01" value="0" oninput="sync('xSlider', 'offsetX')">
+                <input type="number" id="offsetX" value="0" step="0.01" oninput="sync('offsetX', 'xSlider')">
+            </div>
+            <div class="slider-row">
+                <label>Y: </label>
+                <input type="range" id="ySlider" min="-3" max="3" step="0.01" value="0" oninput="sync('ySlider', 'offsetY')">
+                <input type="number" id="offsetY" value="0" step="0.01" oninput="sync('offsetY', 'ySlider')">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Chi tiết & Màu sắc: </label>
+            <div class="slider-row" id="iterRow" style="display:none;">
+                <label>Iter: </label>
+                <input type="range" id="iterSlider" min="10" max="500" step="1" value="150" oninput="sync('iterSlider', 'iterInput')">
+                <input type="number" id="iterInput" value="150" oninput="autoUpdate()">
+            </div>
+            <div class="slider-row">
+                <label>Màu: </label>
+                <input type="color" id="colorPicker" value="#4cc9f0" oninput="autoUpdate()">
+            </div>
+        </div>
+
+        <div class="control-group" id="juliaParams" style="display:none;">
+            <label>Hằng số C (Julia): </label>
+            <div class="slider-row">
+                <label>R: </label>
+                <input type="range" id="cRealSlider" min="-1" max="1" step="0.001" value="-0.7" oninput="sync('cRealSlider', 'cReal')">
+                <input type="number" id="cReal" value="-0.7" step="0.001" oninput="sync('cReal', 'cRealSlider')">
+            </div>
+            <div class="slider-row">
+                <label>I: </label>
+                <input type="range" id="cImagSlider" min="-1" max="1" step="0.001" value="0.27" oninput="sync('cImagSlider', 'cImag')">
+                <input type="number" id="cImag" value="0.27" step="0.001" oninput="sync('cImag', 'cImagSlider')">
+            </div>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button onclick="setFractal('koch')">Koch</button>
+        <button onclick="setFractal('minkowski')">Minkowski</button>
+        <button onclick="setFractal('sierpinski')">Sierpinski</button>
+        <button onclick="setFractal('mandelbrot')">Mandelbrot</button>
+        <button onclick="setFractal('julia')">Julia Set</button>
+    </div>
+
+    <script src="SOURCE/webgl_init.js"></script>
+    <script src="SOURCE/Koch Snowflake.js"></script>
+    <script src="SOURCE/Minkowski.js"></script>
+    <script src="SOURCE/Sierpinski.js"></script>
+    <script src="SOURCE/Mandelbrot.js"></script>
+    <script src="SOURCE/Julia.js"></script>
+
+    <script>
+        let currentFractal = 'koch';
+        let isDragging = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        function sync(srcId, destId) {
+            document.getElementById(destId).value = document.getElementById(srcId).value;
+            autoUpdate();
+        }
+
+        function setFractal(type) {
+            currentFractal = type;
+            const title = document.getElementById("mainTitle");
+            const vGroup = document.getElementById("variantGroup");
+            const dGroup = document.getElementById("depthGroup");
+            const iterRow = document.getElementById("iterRow");
+            const jParams = document.getElementById("juliaParams");
+            const variant = document.getElementById("variantSelect");
+
+            const isComplex = (type === 'mandelbrot' || type === 'julia');
+            vGroup.style.display = isComplex ? "none" : "flex";
+            dGroup.style.display = isComplex ? "none" : "flex";
+            iterRow.style.display = isComplex ? "flex" : "none";
+            jParams.style.display = (type === 'julia') ? "flex" : "none";
+            
+            if (type === 'koch') {
+                title.innerText = "Bông tuyết Koch";
+                variant.options[0].text = "Đường cong (Curve)";
+                variant.options[1].text = "Bông tuyết (Snowflake)";
+                document.getElementById("zoomInput").value = 1.0;
+                document.getElementById("offsetX").value = 0;
+                document.getElementById("offsetY").value = 0;
+            } else if (type === 'minkowski') {
+                title.innerText = "Đảo Minkowski";
+                variant.options[0].text = "Xúc xích (Sausage)";
+                variant.options[1].text = "Đảo (Island)";
+                document.getElementById("zoomInput").value = 1.0;
+                document.getElementById("offsetX").value = 0;
+                document.getElementById("offsetY").value = 0;
+            } else if (type === 'sierpinski') {
+                title.innerText = "Sierpinski";
+                variant.options[0].text = "Tam giác (Triangle)";
+                variant.options[1].text = "Thảm (Carpet)";
+                document.getElementById("zoomInput").value = 1.0;
+                document.getElementById("offsetX").value = 0;
+                document.getElementById("offsetY").value = 0;
+            } else if (type === 'mandelbrot') {
+                title.innerText = "Tập Mandelbrot";
+                document.getElementById("zoomInput").value = 2.5;
+                document.getElementById("offsetX").value = -0.5;
+                document.getElementById("offsetY").value = 0;
+            } else if (type === 'julia') {
+                title.innerText = "Tập Julia";
+                document.getElementById("zoomInput").value = 2.5;
+                document.getElementById("offsetX").value = 0;
+                document.getElementById("offsetY").value = 0;
+            }
+            sync('zoomInput', 'zoomSlider');
+            sync('offsetX', 'xSlider');
+            sync('offsetY', 'ySlider');
+            autoUpdate();
+        }
+
+        function autoUpdate() {
+            if (currentFractal === 'koch') { gl.useProgram(shaderProgram); drawKoch(); }
+            else if (currentFractal === 'minkowski') { gl.useProgram(shaderProgram); drawMinkowski(); }
+            else if (currentFractal === 'sierpinski') { gl.useProgram(shaderProgram); drawSierpinski(); }
+            else if (currentFractal === 'mandelbrot') drawMandelbrot();
+            else if (currentFractal === 'julia') drawJulia();
+        }
+
+        const canvas = document.getElementById("fractalCanvas");
+        canvas.addEventListener("mousedown", (e) => { isDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY; });
+        window.addEventListener("mouseup", () => { isDragging = false; });
+        canvas.addEventListener("mousemove", (e) => {
+            if (!isDragging) return;
+            let dx = e.clientX - lastMouseX;
+            let dy = e.clientY - lastMouseY;
+            let zoom = parseFloat(document.getElementById("zoomInput").value);
+            let offX = parseFloat(document.getElementById("offsetX").value) - (dx / (canvas.width / 2)) * zoom;
+            let offY = parseFloat(document.getElementById("offsetY").value) + (dy / (canvas.height / 2)) * zoom;
+            document.getElementById("offsetX").value = offX.toFixed(4);
+            document.getElementById("offsetY").value = offY.toFixed(4);
+            sync('offsetX', 'xSlider');
+            sync('offsetY', 'ySlider');
+            lastMouseX = e.clientX; lastMouseY = e.clientY;
+        });
+        canvas.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            let zoom = parseFloat(document.getElementById("zoomInput").value) * (e.deltaY < 0 ? 0.9 : 1.1);
+            document.getElementById("zoomInput").value = zoom.toFixed(4);
+            sync('zoomInput', 'zoomSlider');
+        }, { passive: false });
+
+        window.onload = function() {
+            initWebGL("fractalCanvas");
+            setFractal('koch');
+        };
+    </script>
+</body>
+</html>
